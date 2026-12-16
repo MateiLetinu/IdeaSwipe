@@ -1,0 +1,28 @@
+﻿{
+  "name": "idea-canvas",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Listens to a face-to-face brainstorm, lets members vote on ideas from their phones, builds a clustered board on a shared iPad.",
+  "main": "server/server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server/server.js",
+    "dev": "node scripts/dev.js",
+    "dev:local": "node --watch server/server.js",
+    "models": "node scripts/models.js",
+    "check": "node scripts/check.js",
+    "stop": "node scripts/stop.js",
+    "export": "node scripts/export.js"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "qrcode": "^1.5.4",
+    "sherpa-onnx-node": "^2.0.3",
+    "socket.io": "^4.8.4",
+    "zod": "^4.6.7"
+  }
+}

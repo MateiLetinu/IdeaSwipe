@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Idea Canvas">
+<meta name="theme-color" content="#1F2024">
+<title>Idea Canvas</title>
+<link rel="stylesheet" href="/shared/tokens.css">
+<link rel="stylesheet" href="/screen/app.css">
+</head>
+<body>
+
+<!-- 0. no screen key -->
+<main class="screen locked dotgrid" id="s-locked" hidden>
+  <div class="locked-box">
+    <h1 class="t-screen">Open Idea Canvas from the laptop</h1>
+    <p>On the laptop running Idea Canvas, open <b>http://localhost:3001/ipad</b> and scan its QR code with this iPad. That link lets this iPad run meetings.</p>
+    <p>Opened from the home screen? Delete that icon, open the link from the QR code in Safari, then choose Share → Add to Home Screen again.</p>
+  </div>
+</main>
+
+<!-- 1. Start -->
+<main class="screen start dotgrid" id="s-start" hidden>
+  <div class="demo" id="demo" aria-hidden="true"></div>
+  <div class="start-fade" aria-hidden="true"></div>
+  <div class="start-center">
+    <svg class="start-logo" width="72" height="64" viewBox="0 0 72 64" aria-hidden="true">
+      <rect x="4" y="10" width="40" height="40" rx="5" fill="#FFD45E" transform="rotate(-8 24 30)"/>
+      <rect x="26" y="14" width="40" height="40" rx="5" fill="#85C1FF" transform="rotate(7 46 34)"/>
+    </svg>
+    <h1 class="start-title">Idea Swipe</h1>
+    <p class="start-sub">Talk freely. The group's ideas land on the board.</p>
+    <div class="start-btns">
+      <button type="button" class="start-btn new" id="newBtn">
+        <span class="sb-icon" data-icon="plus"></span>
+        <span class="sb-label">New meet</span>
+      </button>
+      <button type="button" class="start-btn load" id="loadBtn">
+        <span class="folder-tab" aria-hidden="true"></span>
+        <span class="folder-sheet" aria-hidden="true"></span>
+        <span class="sb-icon" data-icon="history"></span>
+        <span class="sb-label">Load meet</span>
+      </button>
+    </div>
+    <p class="start-err" id="startErr" role="alert"></p>
+  </div>
+</main>
+
+<!-- 2. New meeting / Connect -->
+<main class="screen connect" id="s-connect" hidden>
+  <header class="page-head">
+    <button type="button" class="icon-btn" id="connectBack" aria-label="Back to start" data-icon="back"></button>
+    <h1 class="t-screen">New meeting</h1>
+  </header>
+  <div class="connect-body">
+    <section class="join-card" aria-labelledby="joinHead">
+      <h2 class="t-section" id="joinHead">Scan with your phone to join</h2>
+      <div class="qr-tile" id="qr" role="img" aria-label="QR code to join the meeting"></div>
+      <p class="join-or">or open <b id="joinHost"></b> and enter</p>
+      <p class="join-code" id="joinCode" aria-label="Meeting code"></p>
+    </section>
+    <section class="connect-panel" aria-label="Meeting details">
+      <div class="field">
+        <label for="titleIn">Meeting title</label>
+        <input class="input" id="titleIn" maxlength="120" autocomplete="off" placeholder="e.g. Design the new study hub">
+      </div>
+      <div class="field">
+        <label for="contextIn">AI context (optional)</label>
+        <textarea class="textarea" id="contextIn" maxlength="600" placeholder="What's the meeting about? Helps the AI spot ideas. It won't steer the discussion."></textarea>
+      </div>
+      <div class="joined">
+        <div class="joined-head"><span class="t-section">Joined</span><span class="t-meta" id="joinedCount">0 people</span></div>
+        <ul class="joined-list" id="joinedList" aria-live="polite"></ul>
+        <p class="waiting"><i class="live-dot" aria-hidden="true"></i><span id="waitingText">Waiting for people to join…</span></p>
+      </div>
+      <div class="connect-foot">
+        <p class="start-err" id="connectErr" role="alert"></p>
+        <button type="button" class="btn btn-primary btn-wide" id="startMeetingBtn" disabled><span>Start meeting</span><span data-icon="arrowRight"></span></button>
+      </div>
+    </section>
+  </div>
+</main>
+
+<!-- 3. Meeting canvas -->
+<main class="screen canvas" id="s-canvas" hidden>
+  <header class="cv-top">
+    <div class="cv-left">
+      <button type="button" class="cv-title" id="cvTitle" aria-label="Meeting title and AI context"></button>
+      <button type="button" class="listen-status" id="listenStatus" aria-live="polite"><i class="ls-dot" aria-hidden="true"></i><span id="lsText">Mic off · tap to start</span></button>
+    </div>
+    <div class="cv-right">
+      <button type="button" class="icon-btn" id="trToggle" aria-label="Transcript" title="Transcript" aria-pressed="true" data-icon="transcript"></button>
+      <button type="button" class="cv-stack" id="cvStack" aria-label="Members" aria-haspopup="dialog"></button>
+      <button type="button" class="btn btn-secondary join-btn" id="joinBtn" aria-haspopup="dialog"><span data-icon="qr"></span><span class="join-num" id="joinBtnCode"></span></button>
+      <button type="button" class="btn btn-danger" id="endBtn">End Meeting</button>
+    </div>
+  </header>
+
+  <div class="cv-main">
+    <div class="stage dotgrid" id="stage" aria-label="Idea board">
+      <div class="world" id="world">
+        <div class="layer" id="cLayer"></div>
+        <svg class="ink" id="ink" width="1" height="1" aria-hidden="true"></svg>
+        <div class="layer" id="kLayer"></div>
+      </div>
+      <div class="marquee" id="marquee"></div>
+
+      <div class="blank" id="blank">
+        <p>Ideas the group votes through will land here.<br><small>Add your own with the toolbar below.</small></p>
+      </div>
+
+      <div class="selbar" id="selbar" role="toolbar" aria-label="Selection">
+        <span class="scount" id="scount"></span><span class="sep" id="ssep"></span>
+        <span class="swatches" id="swatches"></span>
+        <span class="sep"></span>
+        <button type="button" class="sb" data-act="edit"><span data-icon="pencil"></span>Edit</button>
+        <button type="button" class="sb" data-act="rename"><span data-icon="pencil"></span>Rename</button>
+        <button type="button" class="sb" data-act="group"><span data-icon="cluster"></span>Cluster</button>
+        <button type="button" class="sb" data-act="ungroup"><span data-icon="ungroup"></span>Ungroup</button>
+        <button type="button" class="sb danger" data-act="del"><span data-icon="bin"></span>Delete</button>
+      </div>
+
+      <div class="toast" id="toast" role="status"><span id="tmsg"></span><button type="button" id="tact" hidden></button></div>
+
+      <!-- vote in progress: covers the canvas only -->
+      <div class="vote-ov" id="voteOv" hidden>
+        <p class="vote-label"><span data-icon="phone"></span>New idea · vote on your phone</p>
+        <div class="vote-note"><p id="voteTitle"></p></div>
+        <div class="vote-bar" id="voteBar" role="progressbar" aria-label="Votes received" aria-valuemin="0"><i id="voteFill"></i></div>
+        <p class="vote-count" id="voteCount"></p>
+        <p class="vote-queue" id="voteQueue"></p>
+        <button type="button" class="vote-close" id="closeVote">Close vote</button>
+      </div>
+
+      <div class="dock" id="dock" role="toolbar" aria-label="Board tools">
+        <button type="button" class="tbtn" data-tool="select" aria-pressed="true"><span data-icon="select"></span><span>Select</span></button>
+        <button type="button" class="tbtn" data-tool="pen" aria-pressed="false"><span data-icon="pen"></span><span>Pencil</span></button>
+        <button type="button" class="tbtn" data-tool="eraser" aria-pressed="false" title="Erase pencil lines"><span data-icon="eraser"></span><span>Eraser</span></button>
+        <span class="dsep" aria-hidden="true"></span>
+        <button type="button" class="tbtn" id="addNote"><span data-icon="note"></span><span>Note</span></button>
+        <button type="button" class="tbtn" id="addCluster"><span data-icon="cluster"></span><span>Cluster</span></button>
+        <button type="button" class="tbtn" id="sortBtn" title="Let the AI regroup all notes into clusters"><span data-icon="sparkle"></span><span>AI sort</span></button>
+        <span class="dsep" aria-hidden="true"></span>
+        <button type="button" class="tbtn" id="fitBtn" title="Show all notes, centred"><span data-icon="fit"></span><span>Center</span></button>
+      </div>
+    </div>
+
+    <aside class="tr-panel" id="trPanel" aria-label="Transcript">
+      <div class="tr-head"><h2 class="t-section">Transcript</h2><span class="tr-hint"><i aria-hidden="true"></i>Ideas highlighted</span></div>
+      <p class="tr-err" id="trErr" role="alert" hidden></p>
+      <div class="tr-wrap">
+        <div class="tr-feed" id="feed"></div>
+        <button type="button" class="jump" id="jump" hidden>Latest</button>
+      </div>
+      <form class="tr-write" id="writeForm" autocomplete="off">
+        <input class="input" id="writeIn" maxlength="500" placeholder="Type a note or an idea…" aria-label="Type a note or an idea" enterkeyhint="send">
+        <button type="submit" class="send-btn" aria-label="Send" data-icon="send"></button>
+      </form>
+    </aside>
+  </div>
+
+  <!-- popovers -->
+  <div class="popover join-pop" id="joinPop" role="dialog" aria-label="Join this meeting" hidden>
+    <p class="t-section">Scan to join</p>
+    <div class="qr-tile small" id="joinPopQr"></div>
+    <p class="join-or">or open <b id="joinPopHost"></b> and enter</p>
+    <p class="join-code small" id="joinPopCode"></p>
+  </div>
+  <div class="popover mem-pop" id="memPop" role="dialog" aria-label="Members" hidden>
+    <p class="t-section">Members <span class="t-meta" id="memCount"></span></p>
+    <ul class="mem-list" id="memList"></ul>
+  </div>
+
+  <!-- title and AI context -->
+  <div class="dlg-back" id="titleDlg" hidden>
+    <form class="dlg" id="titleForm" aria-labelledby="titleDlgH">
+      <h2 id="titleDlgH">Meeting details</h2>
+      <div class="field"><label for="titleIn2">Meeting title</label><input class="input" id="titleIn2" maxlength="120" autocomplete="off"></div>
+      <div class="field"><label for="contextIn2">AI context (optional)</label><textarea class="textarea" id="contextIn2" maxlength="600" placeholder="What's the meeting about? Helps the AI spot ideas. It won't steer the discussion."></textarea></div>
+      <div class="dlg-actions"><button type="button" class="btn btn-secondary" id="titleCancel">Cancel</button><button type="submit" class="btn btn-primary">Save</button></div>
+    </form>
+  </div>
+
+  <!-- ending -->
+  <div class="dlg-back" id="endBusy" hidden>
+    <div class="dlg busy-dlg" role="status"><span class="busy" aria-hidden="true"><i></i><i></i><i></i></span><h2>Writing the summary…</h2><p>The AI is doing a final pass. Every phone gets the summary in a moment.</p></div>
+  </div>
+</main>
+
+<!-- 4. Meeting summary -->
+<main class="screen summary" id="s-summary" hidden>
+  <header class="sum-top">
+    <nav class="crumbs" aria-label="Breadcrumb">
+      <button type="button" class="icon-btn" id="sumBack" aria-label="Back to Meetings" data-icon="back"></button>
+      <span class="crumb-folder" aria-hidden="true"></span>
+      <a href="#" class="crumb-link" id="sumMeetings">Meetings</a>
+      <span class="crumb-sep" aria-hidden="true">/</span>
+      <span class="crumb-here" aria-current="page">Summary</span>
+    </nav>
+    <div class="sum-actions">
+      <button type="button" class="btn btn-secondary" id="sumContinue"><span data-icon="board"></span><span>Continue on board</span></button>
+      <button type="button" class="btn btn-primary" id="sumHome"><span data-icon="home"></span><span>Back to start</span></button>
+    </div>
+  </header>
+  <div class="sum-scroll"><div class="sum-inner">
+    <div class="sum-head">
+      <p class="sum-date mono" id="sumDate"></p>
+      <h1 class="t-screen" id="sumTitle"></h1>
+      <p class="sum-line" id="sumLine"></p>
+      <ul class="sum-members" id="sumMembers" aria-label="Members"></ul>
+    </div>
+    <section class="sum-ideas" aria-labelledby="sumIdeasH">
+      <h2 class="t-section" id="sumIdeasH"></h2>
+      <div class="sum-cols" id="sumCols"></div>
+      <p class="sum-empty" id="sumEmpty" hidden>No ideas were voted through in this meeting.</p>
+    </section>
+    <p class="start-err" id="sumErr" role="alert"></p>
+  </div></div>
+</main>
+
+<!-- 5. Meetings list (Load meet) -->
+<main class="screen list" id="s-list" hidden>
+  <div class="list-scroll">
+    <div class="list-inner">
+      <button type="button" class="btn-text back-link" id="listBack"><span data-icon="back"></span><span>Start</span></button>
+      <header class="list-head">
+        <span class="big-folder" aria-hidden="true"></span>
+        <h1 class="t-screen">Meetings</h1>
+        <span class="t-meta list-count" id="listCount"></span>
+      </header>
+      <p class="list-sub" id="listSub">Tap a meeting to see its summary.</p>
+      <p class="start-err" id="listErr" role="alert"></p>
+      <ul class="rows" id="rows" aria-label="Saved meetings"></ul>
+      <div class="list-empty" id="listEmpty" hidden>
+        <p class="t-section">No meetings yet</p>
+        <button type="button" class="btn btn-primary" id="listNew"><span data-icon="plus"></span><span>New meeting</span></button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<div class="conn" id="conn" role="status" hidden>Reconnecting…</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="/shared/geom.js"></script>
+<script src="/shared/components.js"></script>
+<script src="/screen/recorder.js"></script>
+<script src="/screen/canvas-board.js"></script>
+<script src="/screen/app.js"></script>
+<script src="/screen/screen-canvas.js"></script>
+<script src="/screen/screen-summary.js"></script>
+<script src="/screen/screen-list.js"></script>
+</body>
+</html>
