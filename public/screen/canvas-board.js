@@ -1,9 +1,9 @@
 // The idea board
 class Board {
   constructor({ send, sort, replace }) {
-    this.send = send; // (ops) => void
-    this.sortRequest = sort; // () => Promise<{ok, board, error}>
-    this.replaceRequest = replace; // (board) => Promise<{ok, board}>
+    this.send = send; 
+    this.sortRequest = sort; 
+    this.replaceRequest = replace; 
     const $ = (s) => document.querySelector(s);
     this.$ = $;
     this.stage = $('#stage');
@@ -22,7 +22,7 @@ class Board {
     this.lastTap = { id: null, t: 0 };
     this.space = false;
     this.undoStack = []; this.redoStack = [];
-    this.remoteSeq = 0; this.remoteIds = new Map(); // changed by the AI, not undoable
+    this.remoteSeq = 0; this.remoteIds = new Map(); 
     this.wire();
     this.applyView();
   }
