@@ -350,6 +350,6 @@
   };
   App.screens.canvas = screen;
   addEventListener('pagehide', () => recorder.stop());
-  window.ideaCanvas = { recorder, board }; // handy for debugging in the console
+  window.ideaCanvas = { recorder, board }; 
   App.fillIcons();
 })();
